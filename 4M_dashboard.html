@@ -113,6 +113,25 @@ tfoot td{background:#0d2b5e;color:#fff;padding:8px 10px;font-size:12px;font-weig
 .signal-done .signal-dot{background:#2e7d32;box-shadow:0 0 5px #2e7d32}
 .signal-delay .signal-dot{background:#c62828;box-shadow:0 0 5px #c62828}
 
+/* ── EARLY FLOW ── */
+.ef-badge{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:6px 12px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;cursor:default;min-width:72px}
+.ef-badge-text{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.3}
+.ef-badge-lot{font-size:10px;font-weight:700}
+.ef-dots{display:flex;gap:4px;align-items:center}
+.ef-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.ef-dot.empty{background:#d1d5db}
+.ef-prog{background:#e8f4ff;color:#1565c0;border:1px solid #90caf9}
+.ef-prog .ef-dot.filled{background:#1565c0}
+.ef-done{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7}
+.ef-done .ef-dot.filled{background:#2e7d32}
+.ef-section{background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:8px;padding:14px;margin-top:4px}
+.ef-lot-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.ef-lot-tbl th{background:#1a3c6e;color:#fff;padding:6px 10px;text-align:center;font-weight:700;border:1px solid #1a3c6e}
+.ef-lot-tbl td{border:1px solid #dde3ee;padding:6px 8px;text-align:center;vertical-align:middle}
+.ef-lot-tbl tr:nth-child(even) td{background:#f0f4f8}
+.ef-verdict-pass{color:#2e7d32;font-weight:700}
+.ef-verdict-fail{color:#c62828;font-weight:700}
+
 /* ── 4M TYPE BADGES ── */
 .badge-man{background:#e3f2fd;color:#1565c0;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:800}
 .badge-machine{background:#f3e5f5;color:#6a1b9a;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:800}
@@ -707,6 +726,7 @@ body.view-mobile .tab-panel{overflow-y:auto !important;height:calc(100vh - 140px
           <p>Appendix : 4M Gate Check list (Sample) and Approval process</p>
           <p>- 사전 점검 결과는 협력사 결재 승인을 득해야 하며, 4M 사전 회의 시 4M 회의록에 Review 및 결과 첨부되어야 한다.</p>
           <p>- 초품 품질 점검 결과는 협력사 결재 승인을 득해야 하며, GQMS 4M 시스템 의뢰 시 결과 첨부되어야 한다.</p>
+          <p>- 초기변경품에 대한 초기 유동 관리는 3LOT 확인하여 점검한다.</p>
         </div>
 
         <!-- 5. Help Desk -->
@@ -914,6 +934,7 @@ body.view-mobile .tab-panel{overflow-y:auto !important;height:calc(100vh - 140px
           <p>Appendix : 4M Gate Check list (Sample) and Approval process</p>
           <p>- The results of the preliminary check list must be approved by the supplier, and the review and results must be attached to the 4M preliminary meeting minute.</p>
           <p>- The results of the 1st quality check shall be approved by the supplier and attached to the request docu in GQMS system.</p>
+          <p>- Initial flow management for initial changed parts shall be verified by checking 3 LOTs.</p>
         </div>
 
         <div class="letter-sec">
@@ -1052,6 +1073,11 @@ body.view-mobile .tab-panel{overflow-y:auto !important;height:calc(100vh - 140px
           <option value="완료">완료</option>
           <option value="지연">지연</option>
         </select>
+        <select id="filterEarlyFlow" onchange="renderHistory()">
+          <option value="">전체 초기유동</option>
+          <option value="진행">진행</option>
+          <option value="해제">해제</option>
+        </select>
         <input type="date" id="filterFrom" onchange="renderHistory()" placeholder="시작일">
         <input type="date" id="filterTo" onchange="renderHistory()" placeholder="종료일">
         <button class="btn btn-outline" onclick="clearFilters()">초기화</button>
@@ -1061,7 +1087,7 @@ body.view-mobile .tab-panel{overflow-y:auto !important;height:calc(100vh - 140px
           <thead>
             <tr>
               <th>No</th><th>등록일</th><th>부서</th><th>4M 유형</th><th>신고/처리기준</th><th>품종명</th><th>부품코드</th><th>부품명</th><th>고객사</th>
-              <th>변경전 내용</th><th>변경후 내용</th><th>조치시점</th><th>검증내용</th><th>품질검증</th><th>상태</th><th>비고</th><th>결재</th><th>관리</th>
+              <th>변경전 내용</th><th>변경후 내용</th><th>조치시점</th><th>검증내용</th><th>품질검증</th><th>초기유동</th><th>상태</th><th>비고</th><th>결재</th><th>관리</th>
             </tr>
           </thead>
           <tbody id="historyTbody"></tbody>
@@ -1579,6 +1605,71 @@ body.view-mobile .tab-panel{overflow-y:auto !important;height:calc(100vh - 140px
           <label class="form-label">적용시점</label>
           <input type="date" class="form-control" id="regApplyDate">
         </div>
+        <!-- 초기유동 관리 -->
+        <div class="form-group form-full" id="earlyFlowFormGroup">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+            <label class="form-label" style="margin:0;font-weight:800;color:#1a3c6e">초기유동 관리</label>
+          </div>
+          <div id="earlyFlowContainer">
+            <div class="ef-section">
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <label style="font-size:12px;font-weight:700;color:#334155">신고/처리기준</label>
+                  <select id="efReportStd" style="padding:4px 8px;border:1px solid #cdd5e0;border-radius:5px;font-size:12px">
+                    <option value="중요 4M">중요 4M</option>
+                    <option value="일반 4M">일반 4M</option>
+                    <option value="단순 4M">단순 4M</option>
+                    <option value="미신고(협력사 관리)">미신고(협력사 관리)</option>
+                  </select>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <label style="font-size:12px;font-weight:700;color:#334155">관리 기준</label>
+                  <span style="font-size:12px;color:#1a3c6e;font-weight:700;background:#e8f0fe;padding:3px 10px;border-radius:12px">3 LOT 연속 불량 0건</span>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+                <div style="display:grid;grid-template-columns:52px 1fr 80px 80px 60px;gap:4px;text-align:center">
+                  <div style="font-size:11px;font-weight:700;color:#fff;background:#1a3c6e;padding:5px 4px;border-radius:4px">LOT</div>
+                  <div style="font-size:11px;font-weight:700;color:#fff;background:#1a3c6e;padding:5px 4px;border-radius:4px">검사일</div>
+                  <div style="font-size:11px;font-weight:700;color:#fff;background:#1a3c6e;padding:5px 4px;border-radius:4px">검사수</div>
+                  <div style="font-size:11px;font-weight:700;color:#fff;background:#1a3c6e;padding:5px 4px;border-radius:4px">불량수</div>
+                  <div style="font-size:11px;font-weight:700;color:#fff;background:#1a3c6e;padding:5px 4px;border-radius:4px">판정</div>
+                </div>
+                <div style="display:grid;grid-template-columns:52px 1fr 80px 80px 60px;gap:4px;align-items:center">
+                  <div style="font-size:12px;font-weight:700;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:4px;padding:7px 4px;text-align:center">1차</div>
+                  <input type="date" id="efDate1" class="form-control" onchange="calcEfVerdict(1)">
+                  <input type="number" id="efInsp1" value="100" min="1" class="form-control" onchange="calcEfVerdict(1)" style="text-align:center">
+                  <input type="number" id="efDef1" value="0" min="0" class="form-control" onchange="calcEfVerdict(1)" style="text-align:center">
+                  <div id="efVerdict1" style="font-size:12px;font-weight:700;color:#94a3b8;text-align:center">-</div>
+                </div>
+                <div style="display:grid;grid-template-columns:52px 1fr 80px 80px 60px;gap:4px;align-items:center">
+                  <div style="font-size:12px;font-weight:700;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:4px;padding:7px 4px;text-align:center">2차</div>
+                  <input type="date" id="efDate2" class="form-control" onchange="calcEfVerdict(2)">
+                  <input type="number" id="efInsp2" value="100" min="1" class="form-control" onchange="calcEfVerdict(2)" style="text-align:center">
+                  <input type="number" id="efDef2" value="0" min="0" class="form-control" onchange="calcEfVerdict(2)" style="text-align:center">
+                  <div id="efVerdict2" style="font-size:12px;font-weight:700;color:#94a3b8;text-align:center">-</div>
+                </div>
+                <div style="display:grid;grid-template-columns:52px 1fr 80px 80px 60px;gap:4px;align-items:center">
+                  <div style="font-size:12px;font-weight:700;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:4px;padding:7px 4px;text-align:center">3차</div>
+                  <input type="date" id="efDate3" class="form-control" onchange="calcEfVerdict(3)">
+                  <input type="number" id="efInsp3" value="100" min="1" class="form-control" onchange="calcEfVerdict(3)" style="text-align:center">
+                  <input type="number" id="efDef3" value="0" min="0" class="form-control" onchange="calcEfVerdict(3)" style="text-align:center">
+                  <div id="efVerdict3" style="font-size:12px;font-weight:700;color:#94a3b8;text-align:center">-</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <label style="font-size:12px;font-weight:700;color:#334155">해제일</label>
+                  <input type="date" id="efReleaseDate" class="form-control" onchange="onEfReleaseDateChange()" style="font-size:12px;padding:6px 8px">
+                </div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <label style="font-size:12px;font-weight:700;color:#334155">승인자</label>
+                  <input type="text" id="efApprover" placeholder="자동입력" readonly style="padding:4px 8px;border:1px solid #cdd5e0;border-radius:5px;font-size:12px;width:110px;background:#f8fafc;color:#1a3c6e;font-weight:700">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="form-group">
           <label class="form-label">품질검증</label>
           <div style="display:flex;align-items:center;gap:8px">
@@ -2044,6 +2135,20 @@ async function authSignup() {
   const { error } = await _sb.from('users_profile').insert({ id, email, name, dept, role: 'user', position: '팀원', status: 'pending', password_hash: pwHash, system: '4m', created_at: new Date().toISOString() });
   if (error) { errEl.textContent = '오류: ' + error.message; errEl.style.display = 'block'; return; }
   errEl.style.display = 'none';
+  // 관리자에게 가입 승인 요청 메일 발송
+  try {
+    await fetch('/api/send-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        to: 'kulhyang@ssautotech.co.kr',
+        subject: '4M 대시보드 회원가입 승인 요청',
+        html: `<p>${dept} ${name} 4M_dashboard 에서 회원가입 승인대기중입니다.</p>`
+      })
+    });
+  } catch (e) {
+    console.warn('[메일] 가입 승인 알림 발송 실패:', e.message);
+  }
   alert('가입 신청이 완료되었습니다.\n관리자 승인 후 로그인하실 수 있습니다.');
   authShowLogin();
 }
@@ -2315,6 +2420,7 @@ function recToDb(r) {
     approval_line: (() => {
       const al = r.approvalLine ? { ...r.approvalLine } : {};
       if (r.qualityConfirm) al._qualityConfirm = r.qualityConfirm;
+      if (r.earlyFlow) al._earlyFlow = r.earlyFlow;
       return Object.keys(al).length ? al : null;
     })(),
     created_at: r.createdAt || new Date().toISOString()
@@ -2348,8 +2454,9 @@ function dbToRec(d) {
     note: d.note,
     photosBefore: d.photos_before || [],
     photosAfter: d.photos_after || [],
-    approvalLine: d.approval_line ? (({ _qualityConfirm, ...rest }) => Object.keys(rest).length ? rest : null)(d.approval_line) : null,
+    approvalLine: d.approval_line ? (({ _qualityConfirm, _earlyFlow, ...rest }) => Object.keys(rest).length ? rest : null)(d.approval_line) : null,
     qualityConfirm: d.approval_line?._qualityConfirm || null,
+    earlyFlow: d.approval_line?._earlyFlow || null,
     createdBy: d.approval_line?.writer?.id || null,
     createdAt: d.created_at
   };
@@ -3181,6 +3288,7 @@ async function openRegModal(id) {
     document.getElementById('regActionDate').value = rec.actionDate || '';
     document.getElementById('regApplyDate').value = rec.applyDate || '';
     document.getElementById('regQualityCheck').value = rec.qualityCheck || '';
+    setEarlyFlowData(rec.earlyFlow || null);
     setVerificationData(rec.verificationData || null);
     document.getElementById('regBefore').value = rec.before;
     document.getElementById('regAfter').value = rec.after;
@@ -3210,6 +3318,7 @@ async function openRegModal(id) {
   if (bomData) populateModelSelects();
   initApprovalLineUI(id ? (records.find(r=>r.id===id)?.approvalLine || null) : null);
   initQCConfirmUI(id ? (records.find(r=>r.id===id)?.qualityConfirm || null) : null);
+  if (!id) setEarlyFlowData(null);
   document.getElementById('regModal').classList.add('open');
 }
 
@@ -3544,6 +3653,220 @@ function renderApprovalInDetail(al) {
 }
 
 // ═══════════════════════════════════════
+//  초기유동 관리
+// ═══════════════════════════════════════
+function onEfReleaseDateChange() {
+  const appEl = document.getElementById('efApprover');
+  if (appEl && !appEl.value) {
+    appEl.value = _currentUser?.name || '';
+  }
+}
+
+function calcEfVerdict(n) {
+  const dateEl  = document.getElementById(`efDate${n}`);
+  const defEl   = document.getElementById(`efDef${n}`);
+  const verdEl  = document.getElementById(`efVerdict${n}`);
+  if (!dateEl || !defEl || !verdEl) return;
+  if (!dateEl.value) {
+    verdEl.textContent = '-';
+    verdEl.style.color = '#94a3b8';
+    return;
+  }
+  const defects = parseInt(defEl.value) || 0;
+  if (defects === 0) {
+    verdEl.textContent = '합격';
+    verdEl.className = 'ef-verdict-pass';
+  } else {
+    verdEl.textContent = '불합격';
+    verdEl.className = 'ef-verdict-fail';
+  }
+  // Check if all 3 LOTs are 합격 → auto-set quality check
+  checkEarlyFlowCompletion();
+}
+
+function checkEarlyFlowCompletion() {
+  const container = document.getElementById('earlyFlowContainer');
+  if (!container) return;
+  let allPass = true;
+  let filledCount = 0;
+  for (let n = 1; n <= 3; n++) {
+    const dateEl = document.getElementById(`efDate${n}`);
+    const defEl  = document.getElementById(`efDef${n}`);
+    if (!dateEl?.value) { allPass = false; continue; }
+    filledCount++;
+    if ((parseInt(defEl?.value) || 0) > 0) allPass = false;
+  }
+  if (filledCount === 3 && allPass) {
+    const qcEl = document.getElementById('regQualityCheck');
+    if (qcEl && qcEl.value !== 'OK') {
+      qcEl.value = 'OK';
+      onQCSelectChange();
+    }
+    // auto-fill release date if empty
+    const relEl = document.getElementById('efReleaseDate');
+    if (relEl && !relEl.value) {
+      const dates = [1,2,3].map(n => document.getElementById(`efDate${n}`)?.value || '').filter(Boolean);
+      if (dates.length) relEl.value = dates.sort().pop();
+    }
+    // auto-fill approver with current user
+    const appEl = document.getElementById('efApprover');
+    if (appEl && !appEl.value) {
+      appEl.value = _currentUser?.name || '';
+    }
+  }
+}
+
+function getEarlyFlowData() {
+  const container = document.getElementById('earlyFlowContainer');
+  if (!container) return null;
+  const lots = [1,2,3].map(n => ({
+    inspDate:    document.getElementById(`efDate${n}`)?.value || '',
+    inspCount:   parseInt(document.getElementById(`efInsp${n}`)?.value) || 100,
+    defectCount: parseInt(document.getElementById(`efDef${n}`)?.value) || 0,
+    verdict:     document.getElementById(`efVerdict${n}`)?.textContent || '-'
+  }));
+  const completedLots = lots.filter(l => l.inspDate).length;
+  if (completedLots === 0) return null; // 입력 없으면 저장 안 함
+  const allPass = completedLots === 3 && lots.every(l => l.verdict === '합격');
+  return {
+    reportStd:   document.getElementById('efReportStd')?.value || '중요 4M',
+    lots,
+    releaseDate: document.getElementById('efReleaseDate')?.value || '',
+    approver:    document.getElementById('efApprover')?.value || '품질팀장',
+    status:      allPass ? '해제' : '진행',
+    completedLots
+  };
+}
+
+function setEarlyFlowData(ef) {
+  const container = document.getElementById('earlyFlowContainer');
+  if (!container) return;
+  if (!ef) {
+    // 초기화: 날짜 비우고, 검사수 100, 불량수 0, 판정 리셋
+    for (let n = 1; n <= 3; n++) {
+      const d = document.getElementById(`efDate${n}`);
+      const insp = document.getElementById(`efInsp${n}`);
+      const def = document.getElementById(`efDef${n}`);
+      const v = document.getElementById(`efVerdict${n}`);
+      if (d) d.value = '';
+      if (insp) insp.value = 100;
+      if (def) def.value = 0;
+      if (v) { v.textContent = '-'; v.className = ''; v.style.color = '#94a3b8'; }
+    }
+    const rel = document.getElementById('efReleaseDate');
+    const app = document.getElementById('efApprover');
+    if (rel) rel.value = '';
+    if (app) app.value = '';
+    return;
+  }
+  if (ef.reportStd) document.getElementById('efReportStd').value = ef.reportStd;
+  (ef.lots || []).forEach((lot, i) => {
+    const n = i + 1;
+    const dateEl = document.getElementById(`efDate${n}`);
+    const inspEl = document.getElementById(`efInsp${n}`);
+    const defEl  = document.getElementById(`efDef${n}`);
+    if (dateEl) dateEl.value = lot.inspDate || '';
+    if (inspEl) inspEl.value = lot.inspCount ?? 100;
+    if (defEl)  defEl.value  = lot.defectCount ?? 0;
+    calcEfVerdict(n);
+  });
+  const relEl = document.getElementById('efReleaseDate');
+  const appEl = document.getElementById('efApprover');
+  if (relEl) relEl.value = ef.releaseDate || '';
+  if (appEl) appEl.value = ef.approver || '';
+}
+
+function getEarlyFlowStatus(r) {
+  if (!r.earlyFlow) return '';
+  return r.earlyFlow.status || '진행';
+}
+
+function renderEarlyFlowCell(r) {
+  const ef = r.earlyFlow;
+  const done = ef ? (ef.lots || []).filter(l => l.inspDate).length : 0;
+  const total = 3;
+  const status = (ef && ef.status) || '진행';
+  const cls = status === '해제' ? 'ef-done' : 'ef-prog';
+  const dots = Array.from({length: total}, (_, i) =>
+    `<span class="ef-dot ${i < done ? 'filled' : 'empty'}"></span>`
+  ).join('');
+  return `<span class="ef-badge ${cls}">
+    <span class="ef-badge-text">
+      <span>${status}</span>
+      <span class="ef-badge-lot">${done}/${total} LOT</span>
+    </span>
+    <span class="ef-dots">${dots}</span>
+  </span>`;
+}
+
+function renderEarlyFlowDetail(r) {
+  const ef = r.earlyFlow;
+  const emptyRow = (n) => `<tr>
+    <td style="font-weight:700;background:#f1f5f9">${n}차</td>
+    <td style="color:#94a3b8">-</td><td style="color:#94a3b8">-</td>
+    <td style="color:#94a3b8">-</td><td style="color:#94a3b8">-</td>
+  </tr>`;
+
+  if (!ef) {
+    const emptyRows = [1,2,3].map(n => emptyRow(n)).join('');
+    return `
+  <div class="section-title" style="margin-top:4px">🔄 초기유동 관리</div>
+  <div class="ef-section" style="margin-bottom:14px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <span style="font-size:12px;color:#94a3b8">미등록</span>
+    </div>
+    <table class="ef-lot-tbl">
+      <thead><tr><th>LOT</th><th>검사일</th><th>검사수</th><th>불량수</th><th>판정</th></tr></thead>
+      <tbody>${emptyRows}</tbody>
+    </table>
+    <div style="display:flex;gap:24px;margin-top:10px;font-size:12px;flex-wrap:wrap;color:#94a3b8">
+      <span>해제일: -</span><span>승인자: -</span>
+    </div>
+  </div>`;
+  }
+
+  const status = ef.status || '진행';
+  const cls = status === '해제' ? 'ef-done' : 'ef-prog';
+  const done = (ef.lots || []).filter(l => l.inspDate).length;
+  const dots = Array.from({length: 3}, (_, i) =>
+    `<span class="ef-dot ${i < done ? 'filled' : 'empty'}"></span>`
+  ).join('');
+  const lots = ef.lots || [];
+  const rows = [0,1,2].map(i => {
+    const l = lots[i];
+    if (!l || !l.inspDate) return emptyRow(i+1);
+    const vCls = l.verdict === '합격' ? 'ef-verdict-pass' : l.verdict === '불합격' ? 'ef-verdict-fail' : '';
+    return `<tr>
+      <td style="font-weight:700;background:#f1f5f9">${i+1}차</td>
+      <td>${l.inspDate}</td>
+      <td>${l.inspCount??100}</td>
+      <td>${l.defectCount??0}</td>
+      <td class="${vCls}">${l.verdict||'-'}</td>
+    </tr>`;
+  }).join('');
+  return `
+  <div class="section-title" style="margin-top:4px">🔄 초기유동 관리</div>
+  <div class="ef-section" style="margin-bottom:14px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <span class="ef-badge ${cls}">
+        <span class="ef-badge-text"><span>${status}</span><span class="ef-badge-lot">${done}/${3} LOT</span></span>
+        <span class="ef-dots">${dots}</span>
+      </span>
+      <span style="font-size:12px;color:#334155">신고/처리기준: <strong>${esc(ef.reportStd||'-')}</strong></span>
+      <span style="font-size:12px;color:#1a3c6e;background:#e8f0fe;padding:2px 8px;border-radius:10px;font-weight:700">3 LOT 연속 불량 0건</span>
+    </div>
+    <table class="ef-lot-tbl">
+      <thead><tr><th>LOT</th><th>검사일</th><th>검사수</th><th>불량수</th><th>판정</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div style="display:flex;gap:24px;margin-top:10px;font-size:12px;flex-wrap:wrap">
+      <span>해제일: <strong>${esc(ef.releaseDate||'-')}</strong></span>
+      <span>승인자: <strong>${esc(ef.approver||'-')}</strong></span>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════
 //  품질검증 확인 도장
 // ═══════════════════════════════════════
 function initQCConfirmUI(existingConfirm) {
@@ -3690,6 +4013,7 @@ function saveRecord() {
     applyDate:    document.getElementById('regApplyDate').value,
     qualityCheck: document.getElementById('regQualityCheck').value,
     qualityConfirm: _getQCConfirmData(),
+    earlyFlow: getEarlyFlowData(),
     verificationData: getVerificationData(),
     status:     document.getElementById('regStatus').value,
     note:       document.getElementById('regNote').value.trim(),
@@ -3958,27 +4282,29 @@ function renderOverview() {
 }
 
 function renderHistory() {
-  const fDept  = document.getElementById('filterDept').value;
-  const f4m    = document.getElementById('filter4m').value;
-  const fModel = document.getElementById('filterModel').value;
-  const fStat  = document.getElementById('filterStatus').value;
-  const fFrom  = document.getElementById('filterFrom').value;
-  const fTo    = document.getElementById('filterTo').value;
+  const fDept      = document.getElementById('filterDept').value;
+  const f4m        = document.getElementById('filter4m').value;
+  const fModel     = document.getElementById('filterModel').value;
+  const fStat      = document.getElementById('filterStatus').value;
+  const fEarlyFlow = document.getElementById('filterEarlyFlow').value;
+  const fFrom      = document.getElementById('filterFrom').value;
+  const fTo        = document.getElementById('filterTo').value;
 
   let filtered = records.filter(r => {
-    if (fDept  && r.dept !== fDept) return false;
-    if (f4m    && r.type4m !== f4m) return false;
-    if (fModel && r.modelCode !== fModel) return false;
-    if (fStat  && r.status !== fStat) return false;
-    if (fFrom  && r.date < fFrom) return false;
-    if (fTo    && r.date > fTo) return false;
+    if (fDept      && r.dept !== fDept) return false;
+    if (f4m        && r.type4m !== f4m) return false;
+    if (fModel     && r.modelCode !== fModel) return false;
+    if (fStat      && r.status !== fStat) return false;
+    if (fEarlyFlow && getEarlyFlowStatus(r) !== fEarlyFlow) return false;
+    if (fFrom      && r.date < fFrom) return false;
+    if (fTo        && r.date > fTo) return false;
     return true;
   });
 
   const tbody = document.getElementById('historyTbody');
   if (filtered.length === 0) {
-    tbody.innerHTML = '<tr class="empty-row"><td colspan="18">조건에 맞는 이력이 없습니다.</td></tr>';
-    document.getElementById('historyFoot').innerHTML = '<td colspan="18">합계: 0건</td>';
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="19">조건에 맞는 이력이 없습니다.</td></tr>';
+    document.getElementById('historyFoot').innerHTML = '<td colspan="19">합계: 0건</td>';
     return;
   }
 
@@ -3998,6 +4324,7 @@ function renderHistory() {
       <td style="font-size:11px;white-space:nowrap">${r.actionDate||'-'}</td>
       <td style="font-size:11px">${verifyBadge(r.verificationData)}</td>
       <td onclick="event.stopPropagation()" style="text-align:center;vertical-align:middle">${renderQCConfirmCell(r)}</td>
+      <td onclick="event.stopPropagation()" style="text-align:center;vertical-align:middle">${renderEarlyFlowCell(r)}</td>
       <td>${signalBadge(r.status)}</td>
       <td class="td-wrap" style="max-width:120px">${esc(r.note||'-')}</td>
       <td onclick="event.stopPropagation()" style="min-width:90px">${renderApprovalCell(r)}</td>
@@ -4010,7 +4337,7 @@ function renderHistory() {
   `).join('');
 
   document.getElementById('historyFoot').innerHTML =
-    `<td colspan="18">합계: ${filtered.length}건 &nbsp;|&nbsp; 완료: ${filtered.filter(r=>r.status==='완료').length}건 &nbsp;|&nbsp; 완료율: ${filtered.length?Math.round(filtered.filter(r=>r.status==='완료').length/filtered.length*100):0}%</td>`;
+    `<td colspan="19">합계: ${filtered.length}건 &nbsp;|&nbsp; 완료: ${filtered.filter(r=>r.status==='완료').length}건 &nbsp;|&nbsp; 완료율: ${filtered.length?Math.round(filtered.filter(r=>r.status==='완료').length/filtered.length*100):0}%</td>`;
 }
 
 // ═══════════════════════════════════════
@@ -4789,7 +5116,7 @@ async function downloadRvExcel() {
 }
 
 function clearFilters() {
-  ['filterDept','filter4m','filterModel','filterStatus','filterFrom','filterTo'].forEach(id => {
+  ['filterDept','filter4m','filterModel','filterStatus','filterEarlyFlow','filterFrom','filterTo'].forEach(id => {
     document.getElementById(id).value = '';
   });
   renderHistory();
@@ -4859,6 +5186,7 @@ async function openDetailModal(id) {
       <div class="detail-field"><label>품질검증</label><div class="val">${_renderQCConfirmDetail(r)}</div></div>
       ${renderVerifyDetailView(r.verificationData)}
     </div>
+    ${renderEarlyFlowDetail(r)}
 
     ${r.note ? `<div class="section-title">📝 비고</div><div class="detail-txt-box" style="margin-bottom:14px">${esc(r.note)}</div>` : ''}
     <div id="detailAttachSection"></div>
